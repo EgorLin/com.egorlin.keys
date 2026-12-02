@@ -4,64 +4,48 @@ using EgorLin.Keys.Ids;
 using EgorLin.Keys.Owners;
 using EgorLin.Keys.Tags.Data;
 using UnityEngine;
+#if UNITY_EDITOR
 using Object = UnityEngine.Object;
+#endif
 
 namespace EgorLin.Keys.Collections.Data
 {
 	[Serializable]
 	public abstract class KeyCollectionBase : IKeyCollectionOwner, ISerializationCallbackReceiver
 	{
-		[SerializeField] protected KeyTagValues path;
+		[SerializeField] protected KeyTagValues path = new() { Values = new List<KeyTag>() };
+#if UNITY_EDITOR
 		[SerializeField] protected Object owner;
+#endif
 
-		public List<KeyTag> Paths => path.Values;
+		public List<KeyTag> Paths
+		{
+			get
+			{
+				EnsurePath();
+				return path.Values;
+			}
+		}
 
 		protected KeyCollectionBase()
 		{
-			Initialize();
 		}
-		
+
+#if UNITY_EDITOR
 		public void ValidateKeys()
 		{
-#if UNITY_EDITOR
 			var count = GetKeysCount();
-			
+
 			for (int index = 0; index < count; index++)
 			{
 				var key = GetKey(index);
-                
+
 				if (key.Id.IsEmpty)
 				{
 					key = KeyTag.Create("new");
-				
 					SetKey(key, index);
 				}
 			}
-#endif
-		}
-
-		public void AddPath(string tag)
-		{
-			var value = KeyTag.Create(tag);
-			
-			path.Values.Add(value);
-		}
-
-		public IEnumerable<KeyTag> GetAllPaths()
-		{
-			return path.Values;
-		}
-
-		public bool TryGetPathByIndex(int index, out KeyTag key)
-		{
-			if (index < path.Values.Count)
-			{
-				key = path.Values[index];
-				return true;
-			}
-			
-			key = default;
-			return false;
 		}
 
 		public Object GetOwner()
@@ -78,20 +62,52 @@ namespace EgorLin.Keys.Collections.Data
 		{
 			this.owner = owner;
 		}
-		
+#endif
+
+		public void AddPath(string tag)
+		{
+			EnsurePath();
+			var value = KeyTag.Create(tag);
+			path.Values.Add(value);
+		}
+
+		public IEnumerable<KeyTag> GetAllPaths()
+		{
+			EnsurePath();
+			return path.Values;
+		}
+
+		public bool TryGetPathByIndex(int index, out KeyTag key)
+		{
+			EnsurePath();
+			if (index >= 0 && index < path.Values.Count)
+			{
+				key = path.Values[index];
+				return true;
+			}
+
+			key = default;
+			return false;
+		}
+
 		public void OnBeforeSerialize()
 		{
 		}
 
 		public void OnAfterDeserialize()
 		{
-			Initialize();
+			EnsureInitialized();
 		}
 
-		private void Initialize()
+		protected void EnsurePath()
 		{
-			path ??= new KeyTagValues { Values = new List<KeyTag>() };
-			
+			path ??= new KeyTagValues();
+			path.Values ??= new List<KeyTag>();
+		}
+
+		protected void EnsureInitialized()
+		{
+			EnsurePath();
 			InitializeInternal();
 		}
 
@@ -102,6 +118,5 @@ namespace EgorLin.Keys.Collections.Data
 		protected abstract KeyTag GetKey(int index);
 		protected abstract void SetKey(KeyTag key, int index);
 		protected abstract int GetKeysCount();
-
 	}
 }

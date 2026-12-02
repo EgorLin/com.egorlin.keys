@@ -1,6 +1,5 @@
 using EgorLin.Keys.Collections.Data.Assets;
 using UnityEditor;
-using UnityEngine;
 
 namespace EgorLin.Keys.Editor.Editors
 {
@@ -10,13 +9,14 @@ namespace EgorLin.Keys.Editor.Editors
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
-            
+
             var prop = serializedObject.GetIterator();
             prop.NextVisible(true);
 
             while (prop.NextVisible(false))
             {
-                EditorGUILayout.PropertyField(prop, false);
+                bool isCollectionProp = prop.name == "Collection";
+                EditorGUILayout.PropertyField(prop, includeChildren: !isCollectionProp);
             }
 
             serializedObject.ApplyModifiedProperties();

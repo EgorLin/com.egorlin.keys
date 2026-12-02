@@ -1,4 +1,3 @@
-using EgorLin.Keys.Tags.Data;
 using UnityEditor;
 using UnityEngine;
 
@@ -6,25 +5,17 @@ namespace EgorLin.Keys.Editor.Widgets.Items
 {
 	public static class KeyWidgetItemTag
 	{
-		private const string TextLabelTag = "{0}";
-		
-		private static readonly GUIStyle Style = new(EditorStyles.label)
+		private static GUIStyle _style;
+
+		private static GUIStyle Style => _style ??= new GUIStyle(EditorStyles.label)
 		{
-			fontStyle = FontStyle.Bold
+			fontStyle = FontStyle.Bold,
+			clipping = TextClipping.Clip
 		};
-		
-		private static readonly GUILayoutOption OptionWidth = GUILayout.Width(200);
-		
+
 		public static void Draw(string value)
 		{
-			var prev = GUI.color;
-			GUI.color = prev;
-
-			var text = string.Format(TextLabelTag, value);
-			
-			EditorGUILayout.LabelField(text, Style, OptionWidth);
-
-			GUI.color = prev;
+			EditorGUILayout.LabelField(value, Style, GUILayout.ExpandWidth(true), GUILayout.MinWidth(60));
 		}
 	}
 }

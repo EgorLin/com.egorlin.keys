@@ -1,85 +1,77 @@
 #if UNITY_EDITOR
-using System.Collections.Generic;
+using System;
 using EgorLin.Keys.Owners;
 using UnityEditor;
+using UnityEngine;
 
 namespace EgorLin.Keys.Backend
 {
-	public class KeysAssetModificationProcessor : AssetModificationProcessor
+	public class KeysAssetModificationProcessor : AssetPostprocessor
 	{
-		private static readonly HashSet<string> PendingPaths = new();
-		private static bool _isScheduled;
-			
-		private static void OnWillCreateAsset(string assetName)
+		private static void OnPostprocessAllAssets(
+			string[] importedAssets,
+			string[] deletedAssets,
+			string[] movedAssets,
+			string[] movedFromAssetPaths)
 		{
-			if (!assetName.EndsWith(".meta"))
+			for (int i = 0; i < deletedAssets.Length; i++)
 			{
-				return;
-			}
-
-			var path = assetName.Replace(".meta", "");
-			PendingPaths.Add(path);
-
-			ScheduleProcess();
-		}
-
-		private static AssetDeleteResult OnWillDeleteAsset(string assetPath, RemoveAssetOptions option)
-		{
-			PendingPaths.Add(assetPath);
-			
-			ScheduleProcess();
-
-			return AssetDeleteResult.DidNotDelete;
-		}
-
-		private static void ScheduleProcess()
-		{
-			if (_isScheduled)
-			{
-				return;
-			}
-
-			_isScheduled = true;
-
-			ProcessPending();
-		}
-
-		private static void ProcessPending()
-		{
-			_isScheduled = false;
-
-			var needsRebuild = false;
-
-			foreach (var path in PendingPaths)
-			{
-				if (IsCollectionContainer(path))
+				var path = deletedAssets[i];
+				if (IsCandidateAssetPath(path))
 				{
-					needsRebuild = true;
-					break;
+					KeysBackend.RemoveAsset(path);
 				}
 			}
 
-			PendingPaths.Clear();
-
-			if (needsRebuild)
+			for (int i = 0; i < movedFromAssetPaths.Length; i++)
 			{
-				KeysBackend.Rebuild();
-			}
-		}
-
-		private static bool IsCollectionContainer(string assetPath)
-		{
-			var assets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
-			
-			foreach (var asset in assets)
-			{
-				if (asset is IKeyCollectionContainer)
+				var path = movedFromAssetPaths[i];
+				if (IsCandidateAssetPath(path))
 				{
-					return true;
+					KeysBackend.RemoveAsset(path);
 				}
 			}
 
-			return false;
+			for (int i = 0; i < importedAssets.Length; i++)
+			{
+				var path = importedAssets[i];
+				if (IsContainerAsset(path))
+				{
+					KeysBackend.RebuildAsset(path);
+				}
+			}
+
+			for (int i = 0; i < movedAssets.Length; i++)
+			{
+				var path = movedAssets[i];
+				if (IsContainerAsset(path))
+				{
+					KeysBackend.RebuildAsset(path);
+				}
+			}
+		}
+
+		private static bool IsCandidateAssetPath(string path)
+		{
+			return !string.IsNullOrEmpty(path) &&
+			       (path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase) ||
+			        path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase));
+		}
+
+		private static bool IsContainerAsset(string path)
+		{
+			if (!IsCandidateAssetPath(path))
+			{
+				return false;
+			}
+
+			var type = AssetDatabase.GetMainAssetTypeAtPath(path);
+			if (type == null)
+			{
+				return false;
+			}
+
+			return typeof(IKeyCollectionContainer).IsAssignableFrom(type) || type == typeof(GameObject);
 		}
 	}
 }

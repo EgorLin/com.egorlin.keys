@@ -7,12 +7,12 @@ namespace EgorLin.Keys.Tags.Data
 	public struct KeyTag : IEquatable<KeyTag>
 	{
 		public string Value;
-		
+
 		public KeyId IdValue;
 		public KeyId Id;
-		
+
 		public static KeyTag Empty => new(KeyId.Empty);
-		
+
 		private KeyTag(KeyId id)
 		{
 			Value = string.Empty;
@@ -22,9 +22,9 @@ namespace EgorLin.Keys.Tags.Data
 
 		private KeyTag(string value, KeyId id)
 		{
-			Value = value;
+			Value = value ?? string.Empty;
 			Id = id;
-			IdValue = KeyId.Create(value);
+			IdValue = KeyId.Create(Value);
 		}
 
 		public bool IsEmpty()
@@ -32,14 +32,34 @@ namespace EgorLin.Keys.Tags.Data
 			return Id.IsEmpty && IdValue.IsEmpty;
 		}
 
+		public KeyTag WithValue(string newValue)
+		{
+			return new KeyTag(newValue ?? string.Empty, Id);
+		}
+
 		public bool Equals(KeyTag other)
 		{
 			return Id == other.Id && IdValue == other.IdValue;
 		}
 
+		public override bool Equals(object obj)
+		{
+			return obj is KeyTag other && Equals(other);
+		}
+
 		public override int GetHashCode()
 		{
 			return Id;
+		}
+
+		public static bool operator ==(KeyTag left, KeyTag right)
+		{
+			return left.Equals(right);
+		}
+
+		public static bool operator !=(KeyTag left, KeyTag right)
+		{
+			return !left.Equals(right);
 		}
 
 		public static KeyTag CreateEmpty()
